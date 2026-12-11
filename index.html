@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>SBU Mini Browser</title>
+<meta name="description" content="SBU Mini Browser — a fast, private speed-dial workspace with 400+ curated sites, live news, gallery and full personalisation.">
+<meta name="theme-color" content="#070b16">
+<meta name="apple-mobile-web-app-title" content="SBU Browser">
+<link rel="icon" type="image/png" href="assets/img/app-icon-192.png">
+<link rel="apple-touch-icon" href="assets/img/app-icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  /* Apply saved theme before first paint (no flash) */
+  (function () {
+    try {
+      var s = JSON.parse(localStorage.getItem('sbu_state_v5') || '{}').settings || {};
+      var t = s.theme || 'dark';
+      var dark = t === 'dark' || t === 'black' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', dark);
+      document.documentElement.classList.toggle('black', t === 'black');
+      document.documentElement.classList.toggle('solid', s.style === 'solid');
+      if (s.font) document.documentElement.style.setProperty('--fs', s.font + 'px');
+      if (s.accent) { document.documentElement.style.setProperty('--ac', s.accent); }
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="assets/css/app.css?v=5.4">
+</head>
+<body>
+<div id="bar"></div>
+<div class="wp" id="wp"></div>
+<div class="scrim"></div>
+
+<div class="shell">
+
+  <!-- ===== Desktop sidebar ===== -->
+  <aside class="side" aria-label="Primary">
+    <div class="sbrand">
+      <img class="logo" src="assets/img/app-icon-192.png" alt="">
+      <div class="brand"><b>SBU Mini Browser</b><span data-i18n="brandTag"></span></div>
+    </div>
+    <button class="sn" data-view="home"><i data-ic="home"></i><span data-i18n="navHome"></span></button>
+    <button class="sn" data-view="favorites"><i data-ic="heart"></i><span data-i18n="navFav"></span><span class="n" id="nFav"></span></button>
+    <button class="sn" data-view="articles"><i data-ic="news"></i><span data-i18n="tabArticles"></span></button>
+    <button class="sn" data-view="tools"><i data-ic="tools"></i><span data-i18n="navTools"></span></button>
+    <button class="sn" data-view="gallery"><i data-ic="image"></i><span data-i18n="tabGallery"></span></button>
+    <button class="sn" data-view="settings"><i data-ic="settings"></i><span data-i18n="settings"></span></button>
+    <div class="gap"></div>
+    <button class="sn" data-act="guide"><i data-ic="book"></i><span data-i18n="guide"></span></button>
+    <button class="sn" data-act="about"><i data-ic="info"></i><span data-i18n="about"></span></button>
+    <small>© <span id="yr"></span> MD Sumon Hasan</small>
+  </aside>
+
+  <div class="col">
+    <!-- ===== Mobile top bar ===== -->
+    <div class="main" id="main">
+      <header class="top">
+        <img class="logo" src="assets/img/app-icon-192.png" alt="">
+        <div class="brand"><b>SBU Mini Browser</b><span data-i18n="brandTag"></span></div>
+        <span class="sp"></span>
+        <button class="icon-btn" data-act="about" aria-label="About"><i data-ic="info"></i></button>
+      </header>
+
+      <!-- ================= HOME ================= -->
+      <section class="view" id="v-home" aria-label="Home">
+        <div class="greet" id="greet">
+          <div><h1 id="hello"></h1><p id="subhello"></p></div>
+          <div class="clock" id="clock"><b id="tm"></b><span id="dt"></span></div>
+        </div>
+
+        <div class="searchwrap">
+          <form class="search glass" id="sform" role="search" autocomplete="off">
+            <button type="button" class="eng" id="engBtn" aria-label="Search engine"><span id="engName">Google</span><i data-ic="chevD" data-s="14"></i></button>
+            <input type="text" id="q" inputmode="search" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" data-i18n-ph="searchPh" aria-label="Search" aria-autocomplete="list" aria-controls="suggest">
+            <span class="kbd">/</span>
+            <button class="go" type="submit" aria-label="Go"><i data-ic="arrow" data-s="20"></i></button>
+          </form>
+          <div class="suggest glass" id="suggest" role="listbox" hidden></div>
+        </div>
+
+        <div class="banner" id="banner" aria-roledescription="carousel"><div class="bn-track" id="bnTrack"></div><div class="bn-dots" id="bnDots"></div></div>
+
+        <div id="recentBox" hidden>
+          <div class="bhead"><h2 data-i18n="recent"></h2><span class="sp"></span><button class="link-btn" id="clrRecent" data-i18n="clear"></button></div>
+          <div class="recent" id="recent"></div>
+        </div>
+
+        <div id="freqBox" hidden>
+          <div class="bhead"><h2 data-i18n="frequent"></h2></div>
+          <div class="grid" id="freq"></div>
+        </div>
+
+        <div>
+          <div class="chips" id="chips" role="tablist" aria-label="Categories"></div>
+          <div class="bhead"><h2 id="dialTitle"></h2><span class="count" id="count"></span><span class="sp"></span></div>
+          <div class="toolbar">
+            <label class="filter glass"><i data-ic="search" data-s="18"></i><input type="search" id="fq" data-i18n-ph="searchSites" aria-label="Filter sites"></label>
+            <button class="icon-btn" id="sortBtn" aria-label="Sort"><i data-ic="sort"></i></button>
+            <button class="icon-btn" id="viewBtn" aria-label="View"><i data-ic="list"></i></button>
+            <button class="icon-btn" id="addBtn" aria-label="Add site"><i data-ic="plus"></i></button>
+          </div>
+          <div class="grid" id="grid"></div>
+        </div>
+      </section>
+
+      <!-- ================= ARTICLES ================= -->
+      <section class="view" id="v-articles" aria-label="Articles">
+        <div class="bhead"><h2 data-i18n="myArticles"></h2><span class="count" id="aCount"></span><span class="sp"></span><button class="icon-btn sm" id="refreshA" aria-label="Refresh"><i data-ic="rotate" data-s="18"></i></button></div>
+        <label class="filter glass"><i data-ic="search" data-s="18"></i><input type="search" id="aq" data-i18n-ph="searchArticles" aria-label="Search articles"></label>
+        <div class="chips" id="aChips"></div>
+        <div class="cards" id="cards"></div>
+      </section>
+
+      <!-- ================= GALLERY ================= -->
+      <section class="view" id="v-gallery" aria-label="Gallery">
+        <div class="bhead"><h2 data-i18n="photoGallery"></h2><span class="count" id="gCount"></span></div>
+        <label class="filter glass"><i data-ic="search" data-s="18"></i><input type="search" id="gq" data-i18n-ph="searchPhotos" aria-label="Search photos"></label>
+        <div class="chips" id="gChips"></div>
+        <div class="masonry" id="masonry"></div>
+      </section>
+
+      <!-- ================= TOOLS ================= -->
+      <section class="view" id="v-tools" aria-label="Tools"></section>
+
+      <!-- ================= SETTINGS ================= -->
+      <section class="view" id="v-settings" aria-label="Settings"></section>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Mobile tab bar ===== -->
+<nav class="tabbar glass" aria-label="Primary">
+  <button data-view="home"><i data-ic="home"></i><span data-i18n="navHome"></span></button>
+  <button data-view="articles"><i data-ic="news"></i><span data-i18n="tabArticles"></span></button>
+  <button data-view="tools"><i data-ic="tools"></i><span data-i18n="navTools"></span></button>
+  <button data-view="gallery"><i data-ic="image"></i><span data-i18n="tabGallery"></span></button>
+  <button data-view="settings"><i data-ic="settings"></i><span data-i18n="settings"></span></button>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript><p style="padding:24px;text-align:center">JavaScript is required to run SBU Mini Browser.</p></noscript>
+<script src="assets/js/data.js?v=5.4"></script>
+<script src="assets/js/app.js?v=5.4"></script>
+</body>
+</html>
